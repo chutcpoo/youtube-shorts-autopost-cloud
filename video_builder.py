@@ -33,18 +33,20 @@ LOGGER = logging.getLogger("autopost.builder")
 
 # รายการตำแหน่งฟอนต์ภาษาไทยยอดนิยม (Linux / macOS / Windows)
 _THAI_FONT_CANDIDATES = (
+    # Prioritize fonts that include Thai + ASCII digits (0-9) + Latin (A-Z/a-z)
+    # NotoSansThai on Ubuntu omits digits/Latin glyphs, causing □□□□ boxes.
+    "/usr/share/fonts/opentype/tlwg/Loma-Bold.otf",
+    "/usr/share/fonts/truetype/tlwg/Loma-Bold.ttf",
+    "/usr/share/fonts/opentype/tlwg/Garuda-Bold.otf",
+    "/usr/share/fonts/opentype/tlwg/Waree-Bold.otf",
+    "/usr/share/fonts/opentype/tlwg/Loma.otf",
+    "/usr/share/fonts/truetype/tlwg/Loma.ttf",
+    "/usr/share/fonts/truetype/thai/Sarabun-Bold.ttf",
+    "/usr/share/fonts/truetype/thai/Sarabun-Regular.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansThai-Bold.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansThai-Bold.otf",
     "/usr/share/fonts/opentype/noto/NotoSansThai-Regular.otf",
-    "/usr/share/fonts/truetype/thai/Sarabun-Bold.ttf",
-    "/usr/share/fonts/truetype/thai/Sarabun-Regular.ttf",
-    "/usr/share/fonts/opentype/tlwg/Loma-Bold.otf",
-    "/usr/share/fonts/opentype/tlwg/Loma.otf",
-    "/usr/share/fonts/truetype/tlwg/Loma-Bold.ttf",
-    "/usr/share/fonts/truetype/tlwg/Loma.ttf",
-    "/usr/share/fonts/opentype/tlwg/Garuda-Bold.otf",
-    "/usr/share/fonts/opentype/tlwg/Waree-Bold.otf",
     "/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf",
     "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
     "/System/Library/Fonts/Thonburi.ttc",
