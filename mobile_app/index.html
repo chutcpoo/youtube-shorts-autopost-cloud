@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#080c18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shorts AI" />
+  <title>Shorts AutoPost — สั่งผลิตคลิปด้วยเสียง</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot">▶</div>
+        <div>
+          <div class="brand-title">Shorts AutoPost</div>
+          <div class="brand-sub">9:16 • YouTube &amp; Facebook</div>
+        </div>
+      </div>
+      <div class="conn-pill" id="connPill">
+        <span class="dot"></span>
+        <span id="connText">ยังไม่เชื่อมต่อ</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- TAB 1: CREATE -->
+      <section id="tab-create" class="tab-panel active">
+        <div id="setupBanner" class="notice" style="display:none;">
+          ยังไม่ได้ตั้งค่า <b>Apps Script Web App URL</b> — ไปที่แท็บ <b>ตั้งค่า</b> เพื่อเชื่อมต่อกับ Google Sheets และ GitHub Actions ของคุณก่อนสั่งโพสต์จริง
+        </div>
+
+        <div class="card">
+          <div class="card-title">เลือกวิธีสร้างสคริปต์</div>
+          <div class="segmented" role="tablist">
+            <button type="button" class="seg-btn active" data-mode="topic">หัวข้อสั้น</button>
+            <button type="button" class="seg-btn" data-mode="script">พูดบทเอง</button>
+            <button type="button" class="seg-btn" data-mode="json">JSON</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="voice-bar">
+            <button type="button" id="micBtn" class="mic-btn" aria-label="พูดสั่งงานด้วยเสียง">🎤</button>
+            <div class="voice-meta">
+              <div class="voice-status" id="voiceStatus">กดไมค์เพื่อพูดภาษาไทย</div>
+              <div class="voice-hint" id="voiceHint">ระบบจะพิมพ์ข้อความลงช่องสคริปต์ด้านล่างให้อัตโนมัติ (th-TH)</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="jobTitle">ชื่อคลิป / หัวข้อ (เว้นว่างได้หากให้ระบบตั้งให้)</label>
+            <input type="text" id="jobTitle" placeholder="เช่น 3 เคล็ดลับใช้ AI ประหยัดเวลาวันละ 2 ชั่วโมง" />
+          </div>
+
+          <div class="field">
+            <label for="scriptText" id="scriptLabel">พูดหัวข้อที่อยากทำคลิป 1–2 ประโยค (รองรับ Gemini AI แตกฉาก)</label>
+            <textarea id="scriptText" placeholder="เช่น ทำคลิปอธิบายว่าทำไมปี 2027 คนทำงานถึงต้องใช้ AI ทุกวัน พร้อมตัวเลขเปรียบเทียบเข้าใจง่าย"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="hashtags">Hashtags (คั่นด้วยเว้นวรรค)</label>
+            <input type="text" id="hashtags" placeholder="#Shorts #AI #สาระน่ารู้" value="#Shorts" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ตั้งค่าการโพสต์</div>
+          <div class="grid-2 field">
+            <div>
+              <label for="platforms">แพลตฟอร์ม</label>
+              <select id="platforms">
+                <option value="both">ทั้ง YouTube &amp; Facebook</option>
+                <option value="youtube">เฉพาะ YouTube Shorts</option>
+                <option value="facebook">เฉพาะ Facebook</option>
+              </select>
+            </div>
+            <div>
+              <label for="fbMode">โหมด Facebook</label>
+              <select id="fbMode">
+                <option value="reels">Reels (แนะนำ)</option>
+                <option value="video">Video ปกติ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2 field">
+            <div>
+              <label for="ttsVoice">เสียงพากย์ไทย</label>
+              <select id="ttsVoice">
+                <option value="th-TH-NiwatNeural">นิวัฒน์ (ชาย)</option>
+                <option value="th-TH-PremwadeeNeural">เปรมวดี (หญิง)</option>
+              </select>
+            </div>
+            <div>
+              <label for="privacyStatus">ความเป็นส่วนตัว YT</label>
+              <select id="privacyStatus">
+                <option value="public">สาธารณะ (Public)</option>
+                <option value="unlisted">ไม่แสดงในรายการ</option>
+                <option value="private">ส่วนตัว (Private)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="scheduleTime">ตั้งเวลาโพสต์ (เว้นว่าง = ทำและโพสต์ทันที)</label>
+            <input type="datetime-local" id="scheduleTime" />
+          </div>
+
+          <div class="field">
+            <label for="channelName">ชื่อช่อง/ลายน้ำใต้คลิป (ไม่บังคับ)</label>
+            <input type="text" id="channelName" placeholder="เช่น DATA BITES TH" />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">โหมดทดสอบ (Dry-run)</div>
+              <div class="toggle-sub">สร้างวิดีโอทดสอบอย่างเดียว ยังไม่โพสต์จริง</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="dryRun" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <button type="button" id="submitBtn" class="btn-primary">
+          🚀 สั่งสร้างวิดีโอและโพสต์ทันที
+        </button>
+      </section>
+
+      <!-- TAB 2: HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>คิวและประวัติการโพสต์</span>
+            <div class="btn-row">
+              <button type="button" id="triggerBtn" class="btn-secondary">▶ รันคิว</button>
+              <button type="button" id="refreshBtn" class="btn-secondary">↻ รีเฟรช</button>
+            </div>
+          </div>
+          <div id="jobsList">
+            <div class="empty-state">กดรีเฟรชเพื่อดึงรายการล่าสุดจาก Google Sheets</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <div class="card-title">เชื่อมต่อ Google Apps Script</div>
+          <div class="field">
+            <label for="apiUrl">Web App URL (ลงท้ายด้วย /exec)</label>
+            <input type="url" id="apiUrl" placeholder="https://script.google.com/macros/s/XXXX/exec" />
+          </div>
+          <div class="field">
+            <label for="appPin">รหัสผ่านแอป / APP_PIN (เก็บเฉพาะในเครื่องนี้)</label>
+            <input type="password" id="appPin" placeholder="ใส่ตรงกับ Script Properties: APP_PIN" />
+          </div>
+          <div class="btn-row">
+            <button type="button" id="saveSettingsBtn" class="btn-primary" style="flex:1;">บันทึกการตั้งค่า</button>
+            <button type="button" id="testConnBtn" class="btn-secondary">ทดสอบเชื่อมต่อ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ติดตั้งเป็นแอปบนหน้าจอมือถือ</div>
+          <ul class="help-list">
+            <li><b>Android (Chrome):</b> กดเมนู ⋮ มุมขวาบน → เลือก <b>Add to Home screen / ติดตั้งแอป</b></li>
+            <li><b>iPhone (Safari):</b> กดปุ่มแชร์ (Share) ด้านล่าง → เลือก <b>Add to Home Screen</b></li>
+            <li><b>สั่งด้วยเสียง:</b> แนะนำใช้ Chrome บน Android หรือ Safari iOS เวอร์ชันล่าสุด</li>
+            <li>ดูขั้นตอนวางโค้ดหลังบ้านได้ที่ไฟล์ <code>apps_script/README_TH.md</code> ใน GitHub</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="เมนูหลัก">
+      <button type="button" class="nav-btn active" data-tab="create">
+        <span class="ico">🎙️</span>
+        <span>สร้างคลิป</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <span class="ico">📋</span>
+        <span>คิว &amp; ประวัติ</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="ico">⚙️</span>
+        <span>ตั้งค่า</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

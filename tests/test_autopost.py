@@ -16,6 +16,7 @@ from googleapiclient.errors import HttpError
 import httplib2
 import requests
 
+import cloud_job_runner
 import config
 import drive_client
 import facebook_uploader
@@ -589,6 +590,96 @@ class TestMainController(unittest.TestCase):
                 facebook_uploader=fake_fb,
             )
             self.assertEqual(res2["status"], "skipped_duplicate")
+
+
+class TestCloudJobRunner(unittest.TestCase):
+    def test_build_fallback_scenes_multiline(self) -> None:
+        script = (
+            "ฉาก 1: กาแฟดำช่วยเพิ่มโฟกัสได้จริง\n"
+            "ฉาก 2: คาเฟอีนออกฤทธิ์ภายใน 20 นาที\n"
+            "ฉาก 3: ดื่มพอดีวันละ 1-2 แก้วดีต่อสุขภาพ"
+        )
+        meta = cloud_job_runner.build_fallback_scenes(script, title_hint="ประโยชน์ของกาแฟดำ")
+        self.assertEqual(meta["title"], "ประโยชน์ของกาแฟดำ")
+        self.assertEqual(len(meta["scenes"]), 3)
+        self.assertEqual(meta["scenes"][0]["badge"], "HOOK")
+        self.assertEqual(meta["scenes"][-1]["badge"], "SUMMARY")
+        self.assertIn("#Shorts", meta["hashtags"])
+
+    def test_job_to_render_meta_gemini_fallback(self) -> None:
+        cfg = config.AppConfig()
+        job = {
+            "job_id": "job_test_1",
+            "input_mode": "topic",
+            "title": "AI 2027",
+            "script_text": "ทำคลิปสรุป AI ปี 2027 ให้คนทำงานเข้าใจง่าย",
+            "hashtags": "#AI เทคโนโลยี",
+            "platforms": "both",
+            "fb_mode": "reels",
+        }
+        with patch.object(cloud_job_runner, "generate_scenes_with_gemini", side_effect=RuntimeError("quota")):
+            meta = cloud_job_runner.job_to_render_meta(job, config=cfg, gemini_api_key="fake_key")
+        self.assertEqual(meta["title"], "AI 2027")
+        self.assertIn("#AI", meta["hashtags"])
+        self.assertIn("#Shorts", meta["hashtags"])
+        self.assertTrue(meta["scenes"])
+
+    def test_run_cloud_job_posts_and_reports_urls(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = config.AppConfig(
+                tmp_dir=tmp_path / "tmp",
+                log_dir=tmp_path / "logs",
+                state_dir=tmp_path / "state",
+                output_dir=tmp_path / "out",
+                post_history_file=tmp_path / "logs" / "h.jsonl",
+                posted_registry_file=tmp_path / "state" / "r.json",
+            )
+            cfg.ensure_directories()
+
+            fake_apps = MagicMock()
+            fake_apps.get_job.return_value = {
+                "job_id": "job_99",
+                "input_mode": "script",
+                "title": "คลิปจากมือถือ",
+                "script_text": "ประโยคแรก\nประโยคสอง\nประโยคสาม",
+                "platforms": "both",
+                "fb_mode": "reels",
+                "dry_run": False,
+            }
+
+            fake_mp4 = tmp_path / "out" / "job_99.mp4"
+            fake_meta = tmp_path / "out" / "job_99.json"
+            fake_mp4.write_bytes(b"mp4")
+            fake_meta.write_text('{"title": "คลิปจากมือถือ"}', encoding="utf-8")
+
+            with (
+                patch.object(
+                    cloud_job_runner.video_builder,
+                    "build_video_package",
+                    return_value={"video_path": fake_mp4, "meta_path": fake_meta},
+                ),
+                patch.object(
+                    cloud_job_runner.main_mod,
+                    "process_local_item",
+                    return_value={
+                        "status": "success",
+                        "results": {
+                            "youtube": {"url": "https://youtube.com/shorts/abc"},
+                            "facebook": {"url": "https://facebook.com/reel/xyz"},
+                        },
+                        "errors": {},
+                    },
+                ),
+            ):
+                res = cloud_job_runner.run_cloud_job(apps_client=fake_apps, config=cfg)
+
+            self.assertEqual(res["status"], "POSTED")
+            self.assertEqual(res["youtube_url"], "https://youtube.com/shorts/abc")
+            self.assertEqual(res["facebook_url"], "https://facebook.com/reel/xyz")
+            # Marked RUNNING first, then POSTED
+            self.assertEqual(fake_apps.update_job.call_args_list[0].kwargs["status"], "RUNNING")
+            self.assertEqual(fake_apps.update_job.call_args_list[1].kwargs["status"], "POSTED")
 
 
 if __name__ == "__main__":

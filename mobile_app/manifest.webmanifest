@@ -1,0 +1,26 @@
+{
+  "name": "Shorts AutoPost — สั่งผลิตคลิปด้วยเสียง",
+  "short_name": "Shorts AI",
+  "description": "แอปมือถือสั่งสร้างและโพสต์วิดีโอสั้น 9:16 พร้อมเสียงพากย์ไทยลง YouTube Shorts และ Facebook Reels",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080c18",
+  "theme_color": "#080c18",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

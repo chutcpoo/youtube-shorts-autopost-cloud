@@ -16,6 +16,17 @@
 | `assets/examples/` | ตัวอย่างไฟล์สคริปต์และ metadata สำหรับโหมด `auto_render` และ `stitch` |
 | `.github/workflows/autopost.yml` | รันอัตโนมัติบน GitHub Actions ตามตารางเวลา และกดรันเอง (manual trigger) |
 | `tests/test_autopost.py` | ชุด Unit Tests แบบ offline (mock API, Drive, `edge-tts`, FFmpeg) |
+| `mobile_app/` | **แอปมือถือ (PWA)** Dark Mode มีปุ่มไมค์สั่งด้วยเสียงภาษาไทย (`th-TH`) ติดตั้งลงหน้าจอโฮมได้ |
+| `apps_script/` | หลังบ้าน **Google Apps Script** จัดการคิวใน Google Sheets และปลุก GitHub Actions ทันที ([คู่มือติดตั้ง](apps_script/README_TH.md)) |
+| `cloud_job_runner.py` | รับงานจาก Apps Script → แตกฉาก (รองรับ Gemini API หรือแบ่งอัตโนมัติ) → สร้างคลิป 9:16 → โพสต์ → ส่งลิงก์กลับเข้าแอป |
+
+## แอปมือถือ (PWA) สั่งสร้างคลิปด้วยเสียงภาษาไทย
+
+เปิดใช้งานแอปมือถือได้ฟรีผ่าน **GitHub Pages + Google Apps Script** (ไม่ต้องเปิดคอม):
+1. ทำตามขั้นตอนใน [apps_script/README_TH.md](apps_script/README_TH.md) เพื่อวาง `Code.gs` ใน Google Sheets และ Deploy Web App
+2. เปิด **Settings → Pages → Source: GitHub Actions** เพื่อให้ workflow `deploy_pages.yml` เผยแพร่โฟลเดอร์ `mobile_app/`
+3. เพิ่ม GitHub Secrets: `APPS_SCRIPT_URL`, `APPS_SCRIPT_PIN` (และ `GEMINI_API_KEY` หากต้องการให้ AI แตกหัวข้อสั้นเป็น 4 ฉากอัตโนมัติ)
+4. เปิด URL ของ GitHub Pages บนมือถือ → กด **Add to Home Screen** → ตั้งค่า `Web App URL` และ `APP_PIN` ในแท็บตั้งค่า
 
 ---
 
