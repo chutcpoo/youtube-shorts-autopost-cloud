@@ -1,0 +1,130 @@
+name: Auto-Post Short Videos (9:16)
+
+on:
+  schedule:
+    # รันอัตโนมัติทุกๆ 1 ชั่วโมง (ปรับเวลา UTC ตามต้องการ; เวลาไทย = UTC+7)
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      source_mode:
+        description: "แหล่งคิววิดีโอ (gdrive หรือ local)"
+        required: true
+        type: choice
+        options:
+          - gdrive
+          - local
+        default: gdrive
+      dry_run:
+        description: "โหมดทดสอบ (ไม่อัปโหลดจริง / ไม่ดาวน์โหลด .mp4)"
+        required: false
+        type: boolean
+        default: false
+      platform:
+        description: "แพลตฟอร์มปลายทาง"
+        required: false
+        type: choice
+        options:
+          - both
+          - youtube
+          - facebook
+        default: both
+      fb_mode:
+        description: "โหมดโพสต์ Facebook"
+        required: false
+        type: choice
+        options:
+          - reels
+          - video
+        default: reels
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autopost-queue
+  cancel-in-progress: false
+
+jobs:
+  autopost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install system tools (FFmpeg & Thai fonts)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-thai-tlwg
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Restore posted registry cache
+        uses: actions/cache@v4
+        with:
+          path: state/posted_registry.json
+          key: posted-registry-${{ github.run_id }}
+          restore-keys: |
+            posted-registry-
+
+      - name: Run autopost queue controller
+        env:
+          SOURCE_MODE: ${{ github.event.inputs.source_mode || 'gdrive' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          DEFAULT_PLATFORMS: ${{ github.event.inputs.platform || 'both' }}
+          FB_DEFAULT_MODE: ${{ github.event.inputs.fb_mode || 'reels' }}
+          TIMEZONE: Asia/Bangkok
+          LOG_LEVEL: INFO
+          MAX_POSTS_PER_RUN: "1"
+
+          # Facebook Pages API Secrets
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          FB_GRAPH_API_VERSION: ${{ secrets.FB_GRAPH_API_VERSION || 'v22.0' }}
+
+          # YouTube Data API v3 Secrets
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CATEGORY_ID: ${{ secrets.YOUTUBE_CATEGORY_ID || '22' }}
+          YOUTUBE_DEFAULT_PRIVACY: ${{ secrets.YOUTUBE_DEFAULT_PRIVACY || 'public' }}
+          YOUTUBE_MADE_FOR_KIDS: ${{ secrets.YOUTUBE_MADE_FOR_KIDS || 'false' }}
+
+          # Google Drive Secrets
+          GDRIVE_QUEUE_FOLDER_ID: ${{ secrets.GDRIVE_QUEUE_FOLDER_ID }}
+          GDRIVE_POSTED_FOLDER_ID: ${{ secrets.GDRIVE_POSTED_FOLDER_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          DRY_FLAG=""
+          if [ "${DRY_RUN}" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+          python main.py \
+            --source-mode "${SOURCE_MODE}" \
+            --platform "${DEFAULT_PLATFORMS}" \
+            --fb-mode "${FB_DEFAULT_MODE}" \
+            ${DRY_FLAG}
+
+      - name: Upload logs artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autopost-logs-${{ github.run_id }}
+          path: |
+            logs/
+            state/posted_registry.json
+          retention-days: 14
+          if-no-files-found: ignore

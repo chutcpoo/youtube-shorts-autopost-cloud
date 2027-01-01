@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+service_account*.json
+client_secret*.json
+token*.json
+
+# Virtual environment
+.venv/
+venv/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Runtime directories
+tmp/
+logs/*
+!logs/.gitkeep
+state/*
+!state/.gitkeep
+
+# Generated output media (keep assets/examples/)
+output/
+*.mp4
+*.mov
+*.mkv
+*.mp3
+*.wav
+*.srt
+*.ass
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
